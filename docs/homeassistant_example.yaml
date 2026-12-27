@@ -1,0 +1,104 @@
+# Example Home Assistant configuration for LauncherWallPanel
+# Replace 192.168.100.XX with your tablet's static LAN IP address.
+
+rest:
+  - resource: "http://192.168.100.XX:8080/status"
+    scan_interval: 30
+    # headers:
+    #   X-API-Key: "your-optional-api-key"
+    sensor:
+      - name: "Tablet Ghia Batería"
+        unique_id: tablet_ghia_battery
+        value_template: "{{ value_json.battery_level }}"
+        unit_of_measurement: "%"
+        device_class: battery
+      - name: "Tablet Ghia Temperatura Batería"
+        unique_id: tablet_ghia_battery_temp
+        value_template: "{{ value_json.battery_temp_c }}"
+        unit_of_measurement: "°C"
+        device_class: temperature
+      - name: "Tablet Ghia Brillo"
+        unique_id: tablet_ghia_brightness
+        value_template: "{{ value_json.brightness }}"
+        unit_of_measurement: "%"
+    binary_sensor:
+      - name: "Tablet Ghia Cargando"
+        unique_id: tablet_ghia_charging
+        value_template: "{{ value_json.is_charging }}"
+        device_class: battery_charging
+      - name: "Tablet Ghia Pantalla"
+        unique_id: tablet_ghia_screen
+        value_template: "{{ value_json.screen_on }}"
+        device_class: power
+      - name: "Tablet Ghia Presencia Cámara"
+        unique_id: tablet_ghia_motion
+        value_template: "{{ value_json.motion_detected }}"
+        device_class: motion
+
+rest_command:
+  tablet_ghia_screen_on:
+    url: "http://192.168.100.XX:8080/screen/on"
+    method: POST
+  tablet_ghia_screen_off:
+    url: "http://192.168.100.XX:8080/screen/off"
+    method: POST
+  tablet_ghia_reload:
+    url: "http://192.168.100.XX:8080/reload"
+    method: POST
+  tablet_ghia_brightness:
+    url: "http://192.168.100.XX:8080/brightness"
+    method: POST
+    content_type: "application/json"
+    payload: '{"level": {{ level | default(70) }}}'
+  tablet_ghia_url:
+    url: "http://192.168.100.XX:8080/url"
+    method: POST
+    content_type: "application/json"
+    payload: '{"url": "{{ url }}"}'
+
+# Example automations (copy into automations.yaml or UI):
+#
+# 1) Protect battery 24/7 with Sonoff switch (charge at <= 20%, stop at >= 80%):
+# - alias: "Tablet Ghia - Cuidar batería con Sonoff"
+#   trigger:
+#     - platform: numeric_state
+#       entity_id: sensor.tablet_ghia_bateria
+#       below: 21
+#       id: low
+#     - platform: numeric_state
+#       entity_id: sensor.tablet_ghia_bateria
+#       above: 79
+#       id: high
+#   action:
+#     - choose:
+#         - conditions: "{{ trigger.id == 'low' }}"
+#           sequence:
+#             - service: switch.turn_on
+#               target:
+#                 entity_id: switch.sonoff_cargador_tablet
+#         - conditions: "{{ trigger.id == 'high' }}"
+#           sequence:
+#             - service: switch.turn_off
+#               target:
+#                 entity_id: switch.sonoff_cargador_tablet
+#
+# 2) Turn off screen when nobody is in the living room, wake when presence returns:
+# - alias: "Tablet Ghia - Pantalla según presencia sala"
+#   trigger:
+#     - platform: state
+#       entity_id: binary_sensor.presencia_sala
+#       to: "on"
+#       id: present
+#     - platform: state
+#       entity_id: binary_sensor.presencia_sala
+#       to: "off"
+#       for: "00:05:00"
+#       id: away
+#   action:
+#     - choose:
+#         - conditions: "{{ trigger.id == 'present' }}"
+#           sequence:
+#             - service: rest_command.tablet_ghia_screen_on
+#         - conditions: "{{ trigger.id == 'away' }}"
+#           sequence:
+#             - service: rest_command.tablet_ghia_screen_off

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LauncherWallPanel</string>
+    <string name="settings_title">WallPanel Settings</string>
+    <string name="device_admin_description">Permite apagar y bloquear la pantalla al instante desde Home Assistant.</string>
+    <string name="notification_channel_name">WallPanel Service</string>
+    <string name="notification_title">LauncherWallPanel activo</string>
+</resources>
