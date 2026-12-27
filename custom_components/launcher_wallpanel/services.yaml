@@ -1,0 +1,23 @@
+load_url:
+  name: Load URL
+  description: Navigate the LauncherWallPanel tablet to a specific dashboard URL.
+  fields:
+    device_id:
+      name: Device
+      description: Optional target LauncherWallPanel device (if omitted, applies to all configured panels).
+      selector:
+        device:
+          integration: launcher_wallpanel
+    url:
+      name: URL
+      description: Full dashboard URL to open on the tablet.
+      required: true
+      example: "http://192.168.1.10:8123/dashboard-photoframe-pruebas"
+      selector:
+        text:
+    save:
+      name: Save as default
+      description: Save this URL as the default startup dashboard on the tablet.
+      default: false
+      selector:
+        boolean:

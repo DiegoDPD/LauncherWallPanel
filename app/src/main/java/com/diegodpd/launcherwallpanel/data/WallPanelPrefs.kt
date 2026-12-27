@@ -60,6 +60,15 @@ class WallPanelPrefs(context: Context) {
         get() = prefs.getInt(KEY_BRIGHTNESS_PERCENT, -1)
         set(value) = prefs.edit().putInt(KEY_BRIGHTNESS_PERCENT, value).apply()
 
+    val deviceId: String
+        get() {
+            val existing = prefs.getString(KEY_DEVICE_ID, null)
+            if (!existing.isNullOrBlank()) return existing
+            val generated = java.util.UUID.randomUUID().toString().replace("-", "").take(12)
+            prefs.edit().putString(KEY_DEVICE_ID, generated).apply()
+            return generated
+        }
+
     companion object {
         private const val PREFS_NAME = "wallpanel_prefs"
         private const val KEY_DASHBOARD_URL = "dashboard_url"
@@ -73,6 +82,7 @@ class WallPanelPrefs(context: Context) {
         private const val KEY_MOTION_INTERVAL_MS = "motion_interval_ms"
         private const val KEY_MOTION_HOLD_SECONDS = "motion_hold_seconds"
         private const val KEY_BRIGHTNESS_PERCENT = "brightness_percent"
+        private const val KEY_DEVICE_ID = "device_id"
 
         const val DEFAULT_URL = ""
         const val DEFAULT_PORT = 8080

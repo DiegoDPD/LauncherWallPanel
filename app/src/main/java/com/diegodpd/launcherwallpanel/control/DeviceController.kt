@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
+import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import com.diegodpd.launcherwallpanel.BuildConfig
@@ -180,6 +181,10 @@ class DeviceController(private val context: Context) {
         return JSONObject().apply {
             put("app", "LauncherWallPanel")
             put("version", BuildConfig.VERSION_NAME)
+            put("device_id", prefs.deviceId)
+            put("manufacturer", Build.MANUFACTURER)
+            put("model", Build.MODEL)
+            put("android_version", Build.VERSION.RELEASE)
             put("ip_address", getLocalIpAddress())
             put("port", prefs.serverPort)
             put("battery_level", batteryPct)
@@ -196,6 +201,8 @@ class DeviceController(private val context: Context) {
             put("write_settings_enabled", canWriteSettings())
             put("wifi_rssi", wifiRssi)
             put("motion_enabled", prefs.motionEnabled)
+            put("motion_sensitivity", prefs.motionSensitivity)
+            put("motion_wake_screen", prefs.motionWakeScreen)
             put("motion_camera_active", cameraActive)
             put("motion_detected", motionDetected)
             put("last_motion_ts", lastMotionTimestampMs)

@@ -20,6 +20,7 @@ import com.diegodpd.launcherwallpanel.control.WallPanelState
 import com.diegodpd.launcherwallpanel.data.WallPanelPrefs
 import com.diegodpd.launcherwallpanel.motion.CameraMotionDetector
 import com.diegodpd.launcherwallpanel.server.LocalHttpServer
+import com.diegodpd.launcherwallpanel.server.WallPanelNsdAdvertiser
 import com.diegodpd.launcherwallpanel.ui.MainActivity
 
 class WallPanelService : Service() {
@@ -27,6 +28,7 @@ class WallPanelService : Service() {
     private lateinit var prefs: WallPanelPrefs
     private lateinit var controller: DeviceController
     private lateinit var httpServer: LocalHttpServer
+    private lateinit var nsdAdvertiser: WallPanelNsdAdvertiser
     private lateinit var motionDetector: CameraMotionDetector
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -66,6 +68,7 @@ class WallPanelService : Service() {
                 mainHandler.post { applyMotionState() }
             }
         )
+        nsdAdvertiser = WallPanelNsdAdvertiser(this)
 
         createNotificationChannel()
     }
@@ -75,6 +78,7 @@ class WallPanelService : Service() {
 
         if (!httpServer.isRunning || intent?.action == ACTION_RESTART_SERVER) {
             httpServer.start(prefs.serverPort)
+            nsdAdvertiser.register(prefs.deviceId, prefs.serverPort)
         }
         applyMotionState()
 
@@ -147,6 +151,7 @@ class WallPanelService : Service() {
     override fun onDestroy() {
         mainHandler.removeCallbacks(clearMotionRunnable)
         motionDetector.stop()
+        nsdAdvertiser.unregister()
         httpServer.stop()
         super.onDestroy()
     }

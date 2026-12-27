@@ -1,0 +1,44 @@
+{
+  "config": {
+    "flow_title": "{name} ({host})",
+    "step": {
+      "user": {
+        "title": "Connect to LauncherWallPanel",
+        "description": "Enter your tablet's local IP address and HTTP port.",
+        "data": {
+          "host": "Host / IP Address",
+          "port": "HTTP Port",
+          "name": "Device Name (optional)",
+          "api_key": "API Key (optional)",
+          "scan_interval": "Polling interval (seconds)"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "Discovered LauncherWallPanel",
+        "description": "Found **{name}** at `{host}:{port}` on your local network. Confirm to add it to Home Assistant.",
+        "data": {
+          "name": "Device Name",
+          "api_key": "API Key (optional)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to LauncherWallPanel. Verify the IP, port, and that the app is running.",
+      "invalid_auth": "Invalid API Key.",
+      "unknown": "Unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "This LauncherWallPanel tablet is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "LauncherWallPanel Options",
+        "data": {
+          "scan_interval": "Polling interval (seconds)"
+        }
+      }
+    }
+  }
+}
