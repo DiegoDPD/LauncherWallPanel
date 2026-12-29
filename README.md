@@ -1,4 +1,14 @@
-# LauncherWallPanel
+<p align="center">
+  <img src="docs/assets/icon.png" alt="LauncherWallPanel Icon" width="140" />
+</p>
+
+<h1 align="center">LauncherWallPanel</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+" />
+  <img src="https://img.shields.io/badge/Home%20Assistant-HACS%20Ready-41BDF5?style=flat-square&logo=homeassistant&logoColor=white" alt="Home Assistant HACS" />
+  <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License" />
+</p>
 
 Ultra-lightweight **Android WallPanel / Launcher** app + **native Home Assistant (HACS) integration** with automatic **Zeroconf / mDNS** discovery.
 
