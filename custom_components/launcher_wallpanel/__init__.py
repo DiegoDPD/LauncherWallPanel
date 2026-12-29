@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import voluptuous as vol
 
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -59,6 +61,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
 
+    await _async_register_frontend(hass)
     _async_register_services(hass)
     return True
 
@@ -76,6 +79,25 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def _async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Reload entry when options change."""
     await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def _async_register_frontend(hass: HomeAssistant) -> None:
+    """Serve the bundled Lovelace pill card JS statically."""
+    key = f"{DOMAIN}_frontend_registered"
+    if hass.data.get(key):
+        return
+    www_dir = Path(__file__).parent / "www"
+    if www_dir.is_dir():
+        await hass.http.async_register_static_paths(
+            [
+                StaticPathConfig(
+                    "/launcher_wallpanel_static",
+                    str(www_dir),
+                    cache_headers=False,
+                )
+            ]
+        )
+        hass.data[key] = True
 
 
 def _async_register_services(hass: HomeAssistant) -> None:
