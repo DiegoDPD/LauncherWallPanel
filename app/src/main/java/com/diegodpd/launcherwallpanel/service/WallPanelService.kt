@@ -16,6 +16,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.diegodpd.launcherwallpanel.R
 import com.diegodpd.launcherwallpanel.control.DeviceController
+import com.diegodpd.launcherwallpanel.control.WallPanelBus
+import com.diegodpd.launcherwallpanel.control.WallPanelCommand
 import com.diegodpd.launcherwallpanel.control.WallPanelState
 import com.diegodpd.launcherwallpanel.data.WallPanelPrefs
 import com.diegodpd.launcherwallpanel.motion.CameraMotionDetector
@@ -58,6 +60,7 @@ class WallPanelService : Service() {
             },
             onActiveChanged = { active ->
                 WallPanelState.cameraActive = active
+                WallPanelBus.dispatch(WallPanelCommand.SetCameraIndicator(active))
             }
         )
 

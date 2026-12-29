@@ -11,6 +11,7 @@ sealed class WallPanelCommand {
     data class SetBlackOverlay(val enabled: Boolean) : WallPanelCommand()
     data object WakeScreen : WallPanelCommand()
     data class SetKeepScreenOn(val enabled: Boolean) : WallPanelCommand()
+    data class SetCameraIndicator(val active: Boolean) : WallPanelCommand()
 }
 
 object WallPanelState {

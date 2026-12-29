@@ -9,7 +9,6 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
-import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -30,16 +29,10 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var controller: DeviceController
 
     private lateinit var tvEndpointInfo: TextView
-    private lateinit var etDashboardUrl: EditText
     private lateinit var etServerPort: EditText
     private lateinit var etApiKey: EditText
     private lateinit var swKeepScreenOn: SwitchCompat
     private lateinit var swStartOnBoot: SwitchCompat
-    private lateinit var swMotionEnabled: SwitchCompat
-    private lateinit var swMotionWakeScreen: SwitchCompat
-    private lateinit var tvSensitivityLabel: TextView
-    private lateinit var sbSensitivity: SeekBar
-    private lateinit var etMotionHoldSeconds: EditText
     private lateinit var btnPermDeviceAdmin: Button
     private lateinit var btnPermWriteSettings: Button
     private lateinit var btnPermCamera: Button
@@ -53,16 +46,10 @@ class SettingsActivity : AppCompatActivity() {
         controller = DeviceController(this)
 
         tvEndpointInfo = findViewById(R.id.tvEndpointInfo)
-        etDashboardUrl = findViewById(R.id.etDashboardUrl)
         etServerPort = findViewById(R.id.etServerPort)
         etApiKey = findViewById(R.id.etApiKey)
         swKeepScreenOn = findViewById(R.id.swKeepScreenOn)
         swStartOnBoot = findViewById(R.id.swStartOnBoot)
-        swMotionEnabled = findViewById(R.id.swMotionEnabled)
-        swMotionWakeScreen = findViewById(R.id.swMotionWakeScreen)
-        tvSensitivityLabel = findViewById(R.id.tvSensitivityLabel)
-        sbSensitivity = findViewById(R.id.sbSensitivity)
-        etMotionHoldSeconds = findViewById(R.id.etMotionHoldSeconds)
         btnPermDeviceAdmin = findViewById(R.id.btnPermDeviceAdmin)
         btnPermWriteSettings = findViewById(R.id.btnPermWriteSettings)
         btnPermCamera = findViewById(R.id.btnPermCamera)
@@ -79,30 +66,13 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun loadValues() {
-        etDashboardUrl.setText(prefs.dashboardUrl)
         etServerPort.setText(prefs.serverPort.toString())
         etApiKey.setText(prefs.apiKey)
         swKeepScreenOn.isChecked = prefs.keepScreenOn
         swStartOnBoot.isChecked = prefs.startOnBoot
-        swMotionEnabled.isChecked = prefs.motionEnabled
-        swMotionWakeScreen.isChecked = prefs.motionWakeScreen
-
-        val sens = prefs.motionSensitivity
-        sbSensitivity.progress = (sens - 1).coerceIn(0, 99)
-        tvSensitivityLabel.text = "Sensibilidad: $sens"
-        etMotionHoldSeconds.setText(prefs.motionHoldSeconds.toString())
     }
 
     private fun setupListeners() {
-        sbSensitivity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                tvSensitivityLabel.text = "Sensibilidad: ${progress + 1}"
-            }
-
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-        })
-
         btnPermDeviceAdmin.setOnClickListener {
             val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
                 putExtra(
@@ -140,7 +110,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun refreshEndpointInfo() {
         val ip = controller.getLocalIpAddress()
         val port = etServerPort.text.toString().toIntOrNull() ?: prefs.serverPort
-        tvEndpointInfo.text = "http://$ip:$port/status"
+        tvEndpointInfo.text = "http://$ip:$port/status\nID: ${prefs.deviceId} · mDNS activo"
     }
 
     private fun refreshPermissionButtons() {
@@ -169,26 +139,15 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun saveAndReturn() {
         val oldPort = prefs.serverPort
-        val newUrl = etDashboardUrl.text.toString().trim()
         val newPort = etServerPort.text.toString().toIntOrNull()?.coerceIn(1024, 65535)
             ?: WallPanelPrefs.DEFAULT_PORT
-        val newHold = etMotionHoldSeconds.text.toString().toIntOrNull()?.coerceIn(5, 300)
-            ?: WallPanelPrefs.DEFAULT_MOTION_HOLD_SECONDS
 
-        prefs.dashboardUrl = newUrl
         prefs.serverPort = newPort
         prefs.apiKey = etApiKey.text.toString().trim()
         prefs.keepScreenOn = swKeepScreenOn.isChecked
         prefs.startOnBoot = swStartOnBoot.isChecked
-        prefs.motionEnabled = swMotionEnabled.isChecked
-        prefs.motionWakeScreen = swMotionWakeScreen.isChecked
-        prefs.motionSensitivity = sbSensitivity.progress + 1
-        prefs.motionHoldSeconds = newHold
 
         WallPanelBus.dispatch(WallPanelCommand.SetKeepScreenOn(prefs.keepScreenOn))
-        if (newUrl.isNotBlank()) {
-            WallPanelBus.dispatch(WallPanelCommand.LoadUrl(newUrl))
-        }
 
         val action = if (newPort != oldPort) {
             WallPanelService.ACTION_RESTART_SERVER
@@ -197,18 +156,8 @@ class SettingsActivity : AppCompatActivity() {
         }
         WallPanelService.start(this, action)
 
-        if (prefs.motionEnabled &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
-        ) {
-            Toast.makeText(
-                this,
-                "Activa el permiso de cámara para usar la detección de presencia.",
-                Toast.LENGTH_LONG
-            ).show()
-        } else {
-            Toast.makeText(this, "Configuración guardada", Toast.LENGTH_SHORT).show()
-            finish()
-        }
+        Toast.makeText(this, "Configuración guardada", Toast.LENGTH_SHORT).show()
+        finish()
     }
 
     override fun onRequestPermissionsResult(
@@ -219,6 +168,7 @@ class SettingsActivity : AppCompatActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_CAMERA) {
             refreshPermissionButtons()
+            WallPanelService.start(this, WallPanelService.ACTION_REFRESH_CONFIG)
         }
     }
 

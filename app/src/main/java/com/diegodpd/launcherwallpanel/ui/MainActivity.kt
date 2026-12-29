@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnRetry: Button
     private lateinit var btnOpenSettings: Button
     private lateinit var blackOverlay: View
+    private lateinit var cameraPrivacyDot: View
     private lateinit var settingsHotspot: View
 
     private val handler = Handler(Looper.getMainLooper())
@@ -61,6 +62,7 @@ class MainActivity : AppCompatActivity() {
             is WallPanelCommand.SetBlackOverlay -> applyBlackOverlay(cmd.enabled)
             is WallPanelCommand.WakeScreen -> wakeUpWindow()
             is WallPanelCommand.SetKeepScreenOn -> applyKeepScreenOn(cmd.enabled)
+            is WallPanelCommand.SetCameraIndicator -> applyCameraIndicator(cmd.active)
         }
     }
 
@@ -79,6 +81,7 @@ class MainActivity : AppCompatActivity() {
         btnRetry = findViewById(R.id.btnRetry)
         btnOpenSettings = findViewById(R.id.btnOpenSettings)
         blackOverlay = findViewById(R.id.blackOverlay)
+        cameraPrivacyDot = findViewById(R.id.cameraPrivacyDot)
         settingsHotspot = findViewById(R.id.settingsHotspot)
 
         setupWebView()
@@ -88,6 +91,7 @@ class MainActivity : AppCompatActivity() {
         WallPanelService.start(this)
 
         applyKeepScreenOn(prefs.keepScreenOn)
+        applyCameraIndicator(WallPanelState.cameraActive)
         if (prefs.savedBrightnessPercent in 0..100) {
             applyWindowBrightness(prefs.savedBrightnessPercent)
         }
@@ -112,6 +116,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         enableImmersiveMode()
         applyKeepScreenOn(prefs.keepScreenOn)
+        applyCameraIndicator(WallPanelState.cameraActive)
 
         val configuredUrl = prefs.dashboardUrl
         if (configuredUrl.isBlank()) {
@@ -246,8 +251,11 @@ class MainActivity : AppCompatActivity() {
         val ip = controller.getLocalIpAddress()
         tvOverlayTitle.text = getString(R.string.app_name)
         tvOverlayMessage.text =
-            "Configura la URL de tu dashboard de Home Assistant para comenzar.\n\n" +
-                "API local activa en:\nhttp://$ip:${prefs.serverPort}/status"
+            "Listo para vincular con Home Assistant.\n\n" +
+                "1. Concede los permisos en Configurar.\n" +
+                "2. Agrégala desde Home Assistant (autodescubrimiento mDNS).\n" +
+                "3. Asigna su Dashboard URL desde Home Assistant.\n\n" +
+                "http://$ip:${prefs.serverPort}/status"
         btnRetry.visibility = View.GONE
         statusOverlay.visibility = View.VISIBLE
     }
@@ -271,6 +279,10 @@ class MainActivity : AppCompatActivity() {
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
+    }
+
+    private fun applyCameraIndicator(active: Boolean) {
+        cameraPrivacyDot.visibility = if (active) View.VISIBLE else View.GONE
     }
 
     private fun applyWindowBrightness(percent: Int) {
