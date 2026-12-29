@@ -18,4 +18,5 @@ PLATFORMS = [
     "switch",
     "number",
     "button",
+    "text",
 ]

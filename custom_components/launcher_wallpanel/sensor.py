@@ -15,6 +15,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     PERCENTAGE,
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+    EntityCategory,
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant
@@ -73,6 +74,7 @@ SENSORS: tuple[WallPanelSensorDescription, ...] = (
         name="Current URL",
         json_key="current_url",
         icon="mdi:web",
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
 )
 
