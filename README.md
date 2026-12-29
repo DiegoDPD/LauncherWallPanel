@@ -54,3 +54,14 @@ Default port: `8080` (optional `X-API-Key` / `Authorization: Bearer` header).
 | `POST` | `/url` | Open dashboard URL `{"url": "http://...", "save": false}` |
 | `POST` | `/overlay` | Toggle pure-black overlay `{"enabled": true}` |
 | `POST` | `/motion` | Configure camera motion `{"enabled": true, "sensitivity": 50, "wake_screen": true}` |
+
+## Transparency & Credits
+
+This project was **conceived, directed, tested on real hardware, and is maintained by [@DiegoDPD](https://github.com/DiegoDPD)**, with the code implemented in collaboration with **Google Gemini**.
+
+All product ideas, real-world requirements (lightweight Android 8.1 kiosk performance, instant Device Admin screen control, front-camera presence wake, battery protection workflow, and plug-and-play HACS Zeroconf integration), architecture direction, and hardware validation come from human guidance — using AI as an engineering copilot transparently.
+
+## License
+
+MIT License — see [LICENSE](LICENSE).
+
