@@ -253,12 +253,17 @@ class LocalHttpServer(
                 sendJson(output, 200, "OK", JSONObject().put("ok", true).put("black_overlay", enabled))
             }
 
-            "/motion" -> {
+            "/motion", "/automation" -> {
                 if (method == "POST" && body != null) {
                     if (body.has("enabled")) prefs.motionEnabled = body.optBoolean("enabled")
                     if (body.has("wake_screen")) prefs.motionWakeScreen = body.optBoolean("wake_screen")
                     if (body.has("sensitivity")) prefs.motionSensitivity = body.optInt("sensitivity", prefs.motionSensitivity)
                     if (body.has("hold_seconds")) prefs.motionHoldSeconds = body.optInt("hold_seconds", prefs.motionHoldSeconds)
+                    if (body.has("auto_off_enabled")) prefs.autoOffEnabled = body.optBoolean("auto_off_enabled")
+                    if (body.has("auto_off_minutes")) prefs.autoOffMinutes = body.optInt("auto_off_minutes", prefs.autoOffMinutes)
+                    if (body.has("auto_dim_enabled")) prefs.autoDimEnabled = body.optBoolean("auto_dim_enabled")
+                    if (body.has("auto_dim_minutes")) prefs.autoDimMinutes = body.optInt("auto_dim_minutes", prefs.autoDimMinutes)
+                    if (body.has("auto_dim_level")) prefs.autoDimLevel = body.optInt("auto_dim_level", prefs.autoDimLevel)
                     onMotionConfigChanged()
                 }
                 sendJson(
@@ -271,6 +276,12 @@ class LocalHttpServer(
                         .put("motion_wake_screen", prefs.motionWakeScreen)
                         .put("motion_sensitivity", prefs.motionSensitivity)
                         .put("motion_hold_seconds", prefs.motionHoldSeconds)
+                        .put("auto_off_enabled", prefs.autoOffEnabled)
+                        .put("auto_off_minutes", prefs.autoOffMinutes)
+                        .put("auto_dim_enabled", prefs.autoDimEnabled)
+                        .put("auto_dim_minutes", prefs.autoDimMinutes)
+                        .put("auto_dim_level", prefs.autoDimLevel)
+                        .put("is_dimmed", WallPanelState.isDimmed)
                         .put("motion_detected", WallPanelState.motionDetected)
                         .put("camera_active", WallPanelState.cameraActive)
                 )

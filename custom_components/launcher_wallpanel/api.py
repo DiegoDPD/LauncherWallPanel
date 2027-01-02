@@ -93,6 +93,11 @@ class WallPanelApiClient:
         enabled: bool | None = None,
         sensitivity: int | None = None,
         wake_screen: bool | None = None,
+        auto_off_enabled: bool | None = None,
+        auto_off_minutes: int | None = None,
+        auto_dim_enabled: bool | None = None,
+        auto_dim_minutes: int | None = None,
+        auto_dim_level: int | None = None,
     ) -> dict[str, Any]:
         payload: dict[str, Any] = {}
         if enabled is not None:
@@ -101,4 +106,14 @@ class WallPanelApiClient:
             payload["sensitivity"] = int(sensitivity)
         if wake_screen is not None:
             payload["wake_screen"] = wake_screen
+        if auto_off_enabled is not None:
+            payload["auto_off_enabled"] = auto_off_enabled
+        if auto_off_minutes is not None:
+            payload["auto_off_minutes"] = int(auto_off_minutes)
+        if auto_dim_enabled is not None:
+            payload["auto_dim_enabled"] = auto_dim_enabled
+        if auto_dim_minutes is not None:
+            payload["auto_dim_minutes"] = int(auto_dim_minutes)
+        if auto_dim_level is not None:
+            payload["auto_dim_level"] = int(auto_dim_level)
         return await self._request("POST", "/motion", payload)

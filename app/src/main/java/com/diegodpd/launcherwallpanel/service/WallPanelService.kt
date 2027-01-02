@@ -34,8 +34,27 @@ class WallPanelService : Service() {
     private lateinit var motionDetector: CameraMotionDetector
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var brightnessBeforeDim: Int = 80
+
     private val clearMotionRunnable = Runnable {
         WallPanelState.motionDetected = false
+    }
+
+    private val autoDimRunnable = Runnable {
+        if (!prefs.autoDimEnabled) return@Runnable
+        if (!controller.isScreenOn() || WallPanelState.blackOverlayActive) return@Runnable
+        if (!WallPanelState.isDimmed) {
+            brightnessBeforeDim = controller.getBrightnessPercent().coerceAtLeast(20)
+            WallPanelState.isDimmed = true
+            controller.setBrightnessPercent(prefs.autoDimLevel)
+        }
+    }
+
+    private val autoOffRunnable = Runnable {
+        if (!prefs.autoOffEnabled) return@Runnable
+        if (controller.isScreenOn() && !WallPanelState.blackOverlayActive) {
+            controller.turnScreenOff()
+        }
     }
 
     override fun onCreate() {
@@ -54,8 +73,15 @@ class WallPanelService : Service() {
                 mainHandler.removeCallbacks(clearMotionRunnable)
                 mainHandler.postDelayed(clearMotionRunnable, prefs.motionHoldSeconds * 1000L)
 
-                if (prefs.motionWakeScreen && (!controller.isScreenOn() || WallPanelState.blackOverlayActive)) {
-                    controller.turnScreenOn()
+                mainHandler.post {
+                    if (WallPanelState.isDimmed) {
+                        WallPanelState.isDimmed = false
+                        controller.setBrightnessPercent(brightnessBeforeDim)
+                    }
+                    if (prefs.motionWakeScreen && (!controller.isScreenOn() || WallPanelState.blackOverlayActive)) {
+                        controller.turnScreenOn()
+                    }
+                    rescheduleIdleTimers()
                 }
             },
             onActiveChanged = { active ->
@@ -95,6 +121,24 @@ class WallPanelService : Service() {
         } else {
             motionDetector.stop()
             WallPanelState.motionDetected = false
+        }
+        rescheduleIdleTimers()
+    }
+
+    private fun rescheduleIdleTimers() {
+        mainHandler.removeCallbacks(autoDimRunnable)
+        mainHandler.removeCallbacks(autoOffRunnable)
+
+        if (!prefs.autoDimEnabled && WallPanelState.isDimmed) {
+            WallPanelState.isDimmed = false
+            controller.setBrightnessPercent(brightnessBeforeDim)
+        }
+
+        if (prefs.autoDimEnabled) {
+            mainHandler.postDelayed(autoDimRunnable, prefs.autoDimMinutes * 60_000L)
+        }
+        if (prefs.autoOffEnabled) {
+            mainHandler.postDelayed(autoOffRunnable, prefs.autoOffMinutes * 60_000L)
         }
     }
 
@@ -153,6 +197,8 @@ class WallPanelService : Service() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacks(clearMotionRunnable)
+        mainHandler.removeCallbacks(autoDimRunnable)
+        mainHandler.removeCallbacks(autoOffRunnable)
         motionDetector.stop()
         nsdAdvertiser.unregister()
         httpServer.stop()

@@ -32,8 +32,28 @@ class WallPanelPrefs(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_MOTION_ENABLED, value).apply()
 
     var motionWakeScreen: Boolean
-        get() = prefs.getBoolean(KEY_MOTION_WAKE_SCREEN, true)
+        get() = prefs.getBoolean(KEY_MOTION_WAKE_SCREEN, false)
         set(value) = prefs.edit().putBoolean(KEY_MOTION_WAKE_SCREEN, value).apply()
+
+    var autoOffEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_OFF_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_OFF_ENABLED, value).apply()
+
+    var autoOffMinutes: Int
+        get() = prefs.getInt(KEY_AUTO_OFF_MINUTES, DEFAULT_AUTO_OFF_MINUTES).coerceIn(1, 120)
+        set(value) = prefs.edit().putInt(KEY_AUTO_OFF_MINUTES, value.coerceIn(1, 120)).apply()
+
+    var autoDimEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_DIM_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_DIM_ENABLED, value).apply()
+
+    var autoDimMinutes: Int
+        get() = prefs.getInt(KEY_AUTO_DIM_MINUTES, DEFAULT_AUTO_DIM_MINUTES).coerceIn(1, 60)
+        set(value) = prefs.edit().putInt(KEY_AUTO_DIM_MINUTES, value.coerceIn(1, 60)).apply()
+
+    var autoDimLevel: Int
+        get() = prefs.getInt(KEY_AUTO_DIM_LEVEL, DEFAULT_AUTO_DIM_LEVEL).coerceIn(1, 50)
+        set(value) = prefs.edit().putInt(KEY_AUTO_DIM_LEVEL, value.coerceIn(1, 50)).apply()
 
     /**
      * Sensitivity from 1 (least sensitive) to 100 (most sensitive). Default 50.
@@ -81,6 +101,11 @@ class WallPanelPrefs(context: Context) {
         private const val KEY_MOTION_SENSITIVITY = "motion_sensitivity"
         private const val KEY_MOTION_INTERVAL_MS = "motion_interval_ms"
         private const val KEY_MOTION_HOLD_SECONDS = "motion_hold_seconds"
+        private const val KEY_AUTO_OFF_ENABLED = "auto_off_enabled"
+        private const val KEY_AUTO_OFF_MINUTES = "auto_off_minutes"
+        private const val KEY_AUTO_DIM_ENABLED = "auto_dim_enabled"
+        private const val KEY_AUTO_DIM_MINUTES = "auto_dim_minutes"
+        private const val KEY_AUTO_DIM_LEVEL = "auto_dim_level"
         private const val KEY_BRIGHTNESS_PERCENT = "brightness_percent"
         private const val KEY_DEVICE_ID = "device_id"
 
@@ -89,5 +114,8 @@ class WallPanelPrefs(context: Context) {
         const val DEFAULT_MOTION_SENSITIVITY = 50
         const val DEFAULT_MOTION_INTERVAL_MS = 600L
         const val DEFAULT_MOTION_HOLD_SECONDS = 30
+        const val DEFAULT_AUTO_OFF_MINUTES = 5
+        const val DEFAULT_AUTO_DIM_MINUTES = 2
+        const val DEFAULT_AUTO_DIM_LEVEL = 15
     }
 }

@@ -32,6 +32,9 @@ object WallPanelState {
 
     @Volatile
     var lastMotionScore: Double = 0.0
+
+    @Volatile
+    var isDimmed: Boolean = false
 }
 
 object WallPanelBus {
