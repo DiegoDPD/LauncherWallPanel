@@ -1,8 +1,6 @@
-/* LauncherWallPanel Pill Card v0.3.2
- * Shows clock, localized date, weather, indoor temp, and smart per-device battery:
- * 1) Uses navigator.getBattery() when available (HTTPS / secure context)
- * 2) Otherwise evaluates optional battery_rules (user_match / ua_match) for local HTTP
- * 3) If no device battery is available, hides the battery indicator cleanly
+/* LauncherWallPanel Pill Card v0.4.1
+ * Floating clock, localized date, weather, indoor temp, smart per-device battery,
+ * and optional today's calendar events strip (rotates when multiple, taps to open /calendar).
  */
 
 const WEATHER_ICONS = {
@@ -33,7 +31,12 @@ class LauncherWallPanelPillCard extends HTMLElement {
     this._batteryLevel = null;
     this._batteryCharging = false;
     this._timer = null;
+    this._eventRotateTimer = null;
     this._batteryListenersBound = false;
+    this._todayEvents = [];
+    this._eventIndex = 0;
+    this._lastCalFetchMs = 0;
+    this._calFetching = false;
   }
 
   setConfig(config) {
@@ -42,19 +45,31 @@ class LauncherWallPanelPillCard extends HTMLElement {
       position: "bottom-left",
       indoor_label: "Indoor",
       show_battery: true,
+      calendar_path: "/calendar",
       ...config,
     };
+    this._lastCalFetchMs = 0;
     this._render();
   }
 
   set hass(hass) {
     this._hass = hass;
+    this._maybeFetchCalendarEvents();
     this._render();
   }
 
   connectedCallback() {
     this._initBattery();
-    this._timer = setInterval(() => this._render(), 15000);
+    this._timer = setInterval(() => {
+      this._maybeFetchCalendarEvents();
+      this._render();
+    }, 15000);
+    this._eventRotateTimer = setInterval(() => {
+      if (this._todayEvents.length > 1) {
+        this._eventIndex = (this._eventIndex + 1) % this._todayEvents.length;
+        this._render();
+      }
+    }, 8000);
     this._render();
   }
 
@@ -62,6 +77,10 @@ class LauncherWallPanelPillCard extends HTMLElement {
     if (this._timer) {
       clearInterval(this._timer);
       this._timer = null;
+    }
+    if (this._eventRotateTimer) {
+      clearInterval(this._eventRotateTimer);
+      this._eventRotateTimer = null;
     }
   }
 
@@ -85,6 +104,47 @@ class LauncherWallPanelPillCard extends HTMLElement {
     } catch (_err) {
       // Browser blocked or does not support Battery Status API
     }
+  }
+
+  async _maybeFetchCalendarEvents() {
+    const calEntity = this._config.calendar_entity;
+    if (!calEntity || !this._hass || this._calFetching) return;
+
+    const nowMs = Date.now();
+    if (nowMs - this._lastCalFetchMs < 5 * 60 * 1000) return;
+
+    this._calFetching = true;
+    try {
+      const now = new Date();
+      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+      const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+      const path = `calendars/${calEntity}?start=${encodeURIComponent(startOfDay.toISOString())}&end=${encodeURIComponent(endOfDay.toISOString())}`;
+      const items = await this._hass.callApi("GET", path);
+      if (Array.isArray(items)) {
+        // Keep events that actually occur today (exclude all-day events ending at 00:00 today)
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+        this._todayEvents = items.filter((ev) => {
+          if (!ev || !ev.summary) return false;
+          if (ev.end && ev.end.date && ev.end.date === todayStr) return false;
+          return true;
+        });
+        if (this._eventIndex >= this._todayEvents.length) {
+          this._eventIndex = 0;
+        }
+      }
+      this._lastCalFetchMs = Date.now();
+      this._render();
+    } catch (_err) {
+      // Ignore transient API errors
+    } finally {
+      this._calFetching = false;
+    }
+  }
+
+  _navigateToCalendar() {
+    const path = this._config.calendar_path || "/calendar";
+    window.history.pushState(null, "", path);
+    window.dispatchEvent(new Event("location-changed"));
   }
 
   _resolveMappedBattery() {
@@ -154,6 +214,14 @@ class LauncherWallPanelPillCard extends HTMLElement {
     }
 
     return null;
+  }
+
+  _escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
   _getPositionCss() {
@@ -236,6 +304,22 @@ class LauncherWallPanelPillCard extends HTMLElement {
       }
     }
 
+    let eventHtml = "";
+    if (this._todayEvents.length > 0) {
+      const ev = this._todayEvents[this._eventIndex % this._todayEvents.length];
+      const title = this._escapeHtml(ev.summary);
+      const countBadge =
+        this._todayEvents.length > 1
+          ? `<span class="badge">${this._eventIndex + 1}/${this._todayEvents.length}</span>`
+          : "";
+      eventHtml = `
+        <div class="event-row" id="eventRow" title="Abrir calendario">
+          <span class="event-text">📅 ${title}</span>
+          ${countBadge}
+        </div>
+      `;
+    }
+
     this.shadowRoot.innerHTML = `
       <style>
         :host {
@@ -243,41 +327,71 @@ class LauncherWallPanelPillCard extends HTMLElement {
           ${this._getPositionCss()}
         }
         .pill {
-          background: rgba(15, 23, 42, 0.54);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
-          border: 1px solid rgba(255, 255, 255, 0.18);
-          border-radius: 14px;
-          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+          background: rgba(15, 23, 42, 0.56);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          border-radius: 16px;
+          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
           color: #f8fafc;
-          padding: 8px 13px;
+          padding: 10px 16px;
           font-family: var(--primary-font-family, system-ui, -apple-system, sans-serif);
           line-height: 1.25;
           user-select: none;
+          max-width: 78vw;
         }
         .top {
           display: flex;
           align-items: baseline;
-          gap: 8px;
+          gap: 10px;
         }
         .time {
-          font-size: 28px;
+          font-size: 36px;
           font-weight: 700;
-          letter-spacing: -0.5px;
+          letter-spacing: -0.8px;
           line-height: 1;
         }
         .weather {
-          font-size: 13px;
-          opacity: 0.92;
+          font-size: 15px;
+          opacity: 0.94;
         }
         .sub {
-          margin-top: 2px;
-          font-size: 11px;
-          opacity: 0.82;
+          margin-top: 3px;
+          font-size: 12.5px;
+          opacity: 0.86;
           white-space: nowrap;
         }
         .bat {
           font-weight: 600;
+        }
+        .event-row {
+          pointer-events: auto;
+          cursor: pointer;
+          margin-top: 6px;
+          padding-top: 5px;
+          border-top: 1px solid rgba(255, 255, 255, 0.16);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          font-size: 12px;
+          color: #e0f2fe;
+        }
+        .event-text {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          font-weight: 500;
+        }
+        .badge {
+          flex-shrink: 0;
+          background: rgba(56, 189, 248, 0.28);
+          border: 1px solid rgba(56, 189, 248, 0.55);
+          color: #bae6fd;
+          border-radius: 999px;
+          padding: 1px 6px;
+          font-size: 10.5px;
+          font-weight: 700;
         }
       </style>
       <div class="pill">
@@ -286,8 +400,17 @@ class LauncherWallPanelPillCard extends HTMLElement {
           ${weatherHtml}
         </div>
         <div class="sub">${subParts.join(" · ")}</div>
+        ${eventHtml}
       </div>
     `;
+
+    const evRow = this.shadowRoot.getElementById("eventRow");
+    if (evRow) {
+      evRow.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this._navigateToCalendar();
+      });
+    }
   }
 
   getCardSize() {
@@ -303,5 +426,5 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "launcher-wallpanel-pill-card",
   name: "LauncherWallPanel Pill Card",
-  description: "Floating clock, weather, and smart per-device battery pill.",
+  description: "Floating clock, weather, per-device battery, and today's calendar events pill.",
 });
