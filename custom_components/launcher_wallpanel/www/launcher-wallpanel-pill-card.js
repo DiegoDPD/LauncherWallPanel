@@ -1,4 +1,9 @@
-/* LauncherWallPanel Pill Card - Auto-detects local device battery via navigator.getBattery() */
+/* LauncherWallPanel Pill Card v0.3.2
+ * Shows clock, localized date, weather, indoor temp, and smart per-device battery:
+ * 1) Uses navigator.getBattery() when available (HTTPS / secure context)
+ * 2) Otherwise evaluates optional battery_rules (user_match / ua_match) for local HTTP
+ * 3) If no device battery is available, hides the battery indicator cleanly
+ */
 
 const WEATHER_ICONS = {
   sunny: "☀️",
@@ -82,6 +87,75 @@ class LauncherWallPanelPillCard extends HTMLElement {
     }
   }
 
+  _resolveMappedBattery() {
+    if (!this._hass) return null;
+
+    const ua = (typeof navigator !== "undefined" ? navigator.userAgent : "") || "";
+    const uaLower = ua.toLowerCase();
+    const userName = ((this._hass.user && this._hass.user.name) || "").toLowerCase();
+    const rules = Array.isArray(this._config.battery_rules) ? this._config.battery_rules : [];
+
+    for (const rule of rules) {
+      if (!rule || typeof rule !== "object") continue;
+
+      if (rule.user_match) {
+        const um = String(rule.user_match).toLowerCase();
+        if (!userName.includes(um)) continue;
+      }
+      if (rule.ua_match) {
+        const am = String(rule.ua_match).toLowerCase();
+        if (!uaLower.includes(am)) continue;
+      }
+      if (rule.ua_exclude) {
+        const ax = String(rule.ua_exclude).toLowerCase();
+        if (uaLower.includes(ax)) continue;
+      }
+
+      if (!rule.battery_entity) {
+        return { hidden: true };
+      }
+
+      const ent = this._hass.states[rule.battery_entity];
+      if (!ent || isNaN(Number(ent.state))) {
+        return { hidden: true };
+      }
+
+      let charging = false;
+      if (rule.charging_entity) {
+        const ce = this._hass.states[rule.charging_entity];
+        if (ce && ce.state) {
+          const st = String(ce.state).toLowerCase();
+          charging = st === "on" || st === "charging" || st === "full";
+        }
+      }
+
+      return {
+        level: Math.round(Number(ent.state)),
+        charging,
+      };
+    }
+
+    if (this._config.fallback_battery_entity) {
+      const fb = this._hass.states[this._config.fallback_battery_entity];
+      if (fb && !isNaN(Number(fb.state))) {
+        let charging = false;
+        if (this._config.fallback_charging_entity) {
+          const fc = this._hass.states[this._config.fallback_charging_entity];
+          if (fc && fc.state) {
+            const st = String(fc.state).toLowerCase();
+            charging = st === "on" || st === "charging" || st === "full";
+          }
+        }
+        return {
+          level: Math.round(Number(fb.state)),
+          charging,
+        };
+      }
+    }
+
+    return null;
+  }
+
   _getPositionCss() {
     if (!this._config.floating) {
       return "position: relative;";
@@ -141,14 +215,11 @@ class LauncherWallPanelPillCard extends HTMLElement {
       let level = this._batteryLevel;
       let charging = this._batteryCharging;
 
-      if (level === null && this._hass && this._config.fallback_battery_entity) {
-        const fb = this._hass.states[this._config.fallback_battery_entity];
-        if (fb && !isNaN(Number(fb.state))) {
-          level = Math.round(Number(fb.state));
-        }
-        if (this._config.fallback_charging_entity) {
-          const fc = this._hass.states[this._config.fallback_charging_entity];
-          charging = Boolean(fc && fc.state === "on");
+      if (level === null) {
+        const mapped = this._resolveMappedBattery();
+        if (mapped && !mapped.hidden) {
+          level = mapped.level;
+          charging = mapped.charging;
         }
       }
 
@@ -232,5 +303,5 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "launcher-wallpanel-pill-card",
   name: "LauncherWallPanel Pill Card",
-  description: "Floating clock, weather, and automatic local device battery pill.",
+  description: "Floating clock, weather, and smart per-device battery pill.",
 });
